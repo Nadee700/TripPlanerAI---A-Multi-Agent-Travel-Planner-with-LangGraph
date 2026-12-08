@@ -65,6 +65,7 @@ llm = ChatGroq(
 class TravelState(TypedDict):
     messages: Annotated[list[AnyMessage], operator.add]
     user_query: str
+    thread_id: str
     flight_results: str
     hotel_results: str
     itinerary: str
@@ -126,7 +127,7 @@ Make the itinerary practical, budget-aware, and easy to follow.
     response = llm.invoke([
         SystemMessage(content="You are an expert travel planner."),
         HumanMessage(content=prompt)
-    ])
+    ], config={"metadata": {"thread_id": state["thread_id"]}})
 
     return {
         "itinerary": response.content,
@@ -172,7 +173,7 @@ Important:
     response = llm.invoke([
         SystemMessage(content="You are a professional AI travel booking assistant."),
         HumanMessage(content=final_prompt)
-    ])
+    ], config={"metadata": {"thread_id": state["thread_id"]}})
 
     return {
         "messages": [response],
@@ -224,7 +225,10 @@ def run_travel_agent(user_input: str, thread_id: str | None = None):
     config = {
         "configurable": {
             "thread_id": thread_id
-        }
+        },
+        "metadata": {
+            "thread_id": thread_id
+        },
     }
 
     result = travel_graph.invoke(
@@ -233,6 +237,7 @@ def run_travel_agent(user_input: str, thread_id: str | None = None):
                 HumanMessage(content=user_input)
             ],
             "user_query": user_input,
+            "thread_id": thread_id,
             "flight_results": "",
             "hotel_results": "",
             "itinerary": "",
